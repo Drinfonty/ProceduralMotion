@@ -66,4 +66,31 @@ class AirborneAnimatorTest {
 
 		assertTrue(pose.rightArm.xRot > -0.6f, "Tiny 2-tick step-down should not raise arms into freefall flailing");
 	}
+
+	@Test
+	void movingJumpProducesStrongerForwardLungeThanStationaryJump() {
+		AirborneAnimator stationaryAnim = new AirborneAnimator();
+		AirborneAnimator runningAnim = new AirborneAnimator();
+		ActivityMask mask = new ActivityMask();
+		PlayerMotionInput input = new PlayerMotionInput();
+		input.onGround = false;
+		mask.reset(input);
+
+		ProceduralPose stationaryPose = new ProceduralPose();
+		ProceduralPose runningPose = new ProceduralPose();
+
+		for (int i = 0; i < 4; i++) {
+			stationaryPose.zero();
+			runningPose.zero();
+			stationaryAnim.tickAndApply(input, mask, 0.25f, 0.0f, 0.05f, true, stationaryPose);
+			runningAnim.tickAndApply(input, mask, 0.25f, 0.26f, 0.05f, true, runningPose);
+		}
+
+		assertTrue(runningPose.rootPitch > stationaryPose.rootPitch + 0.08f,
+				"Running jump should lean torso further forward than stationary jump");
+		float runningLegSpread = Math.abs(runningPose.rightLeg.xRot - runningPose.leftLeg.xRot);
+		float stationaryLegSpread = Math.abs(stationaryPose.rightLeg.xRot - stationaryPose.leftLeg.xRot);
+		assertTrue(runningLegSpread > stationaryLegSpread + 0.35f,
+				"Running jump should produce a wider athletic lunge stride");
+	}
 }

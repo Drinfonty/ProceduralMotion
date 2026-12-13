@@ -21,8 +21,8 @@ public final class ProceduralPoseApplier {
 			poseStack.translate(0.0f, pose.rootYOffset, 0.0f);
 		}
 		if (Math.abs(pose.rootPitch) > 1e-4f) {
-			// Positive rootPitch = lean forward around feet pivot.
-			poseStack.mulPose(Axis.XP.rotation(pose.rootPitch));
+			// In AvatarRenderer.setupRotations, negative Axis.XP pitches the player forward (matches elytra/swimming).
+			poseStack.mulPose(Axis.XP.rotation(-pose.rootPitch));
 		}
 		if (Math.abs(pose.rootRoll) > 1e-4f) {
 			// Positive rootRoll = bank right around feet pivot.

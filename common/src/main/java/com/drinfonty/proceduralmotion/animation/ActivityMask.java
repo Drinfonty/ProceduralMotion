@@ -28,11 +28,11 @@ public final class ActivityMask {
 		float targetSprint = input.sprinting ? 1.0f : 0.0f;
 
 		// Blend out quickly on special poses (elytra/swim/ride/sleep) so vanilla takes over immediately.
-		float overallSpeed = targetOverall < overallMask ? 22.0f : 10.0f;
+		float overallSpeed = targetOverall < overallMask ? 22.0f : 9.0f;
 		overallMask = AnimMath.expApproach(overallMask, targetOverall, overallSpeed, dt);
-		groundMask = AnimMath.expApproach(groundMask, targetGround, 14.0f, dt);
-		crouchMask = AnimMath.expApproach(crouchMask, targetCrouch, 14.0f, dt);
-		sprintMask = AnimMath.expApproach(sprintMask, targetSprint, 10.0f, dt);
+		groundMask = AnimMath.expApproach(groundMask, targetGround, 11.0f, dt);
+		crouchMask = AnimMath.expApproach(crouchMask, targetCrouch, 10.5f, dt);
+		sprintMask = AnimMath.expApproach(sprintMask, targetSprint, 8.5f, dt);
 
 		float rTarget = freedomTarget(input.rightArmFreedom);
 		float lTarget = freedomTarget(input.leftArmFreedom);

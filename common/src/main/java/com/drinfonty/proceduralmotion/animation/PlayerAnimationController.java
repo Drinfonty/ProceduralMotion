@@ -84,11 +84,12 @@ public final class PlayerAnimationController {
 				currPose
 		);
 
-		// Layer 3: Jump launch, freefall & landing spring compression
+		// Layer 3: Jump launch/lunge, freefall & landing spring compression
 		airborne.tickAndApply(
 				input,
 				activityMask,
 				dy,
+				locomotion.getSmoothedForward(),
 				TICK_DT,
 				config.fallingEnabled,
 				currPose
