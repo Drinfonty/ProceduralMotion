@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "com.drinfonty.proceduralmotion.client.mixin",
+	"compatibilityLevel": "${mixinCompatLevel}",
+	"client": [
+		"AvatarRendererMixin",
+		"AvatarRenderStateMixin",
+		"HumanoidModelMixin",
+		"MinecraftClientSmokeTestMixin",
+		"PlayerSpawnSmokeTestMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

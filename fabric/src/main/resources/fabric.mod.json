@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "proceduralmotion",
+	"version": "${version}",
+	"name": "ProceduralMotion",
+	"description": "A client-side procedural player animation mod for realistic movement, turning, falling, damage, and combat.",
+	"authors": [
+		"Drinfonty"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/proceduralmotion/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.drinfonty.proceduralmotion.fabric.ProceduralMotionFabric"
+		],
+		"client": [
+			"com.drinfonty.proceduralmotion.fabric.ProceduralMotionFabricClient"
+		],
+		"modmenu": [
+			"com.drinfonty.proceduralmotion.client.integration.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"proceduralmotion.mixins.json",
+		{
+			"config": "proceduralmotion.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": "${fabricLoaderDependency}",
+		"minecraft": "${minecraftDependency}",
+		"java": ">=${javaVersion}",
+		"fabric-api": "*"
+	}
+}
