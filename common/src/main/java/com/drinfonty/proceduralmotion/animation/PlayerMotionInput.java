@@ -63,6 +63,9 @@ public final class PlayerMotionInput {
 	/** Distance in blocks from top of player head (~1.8 blocks above feet) up to nearest solid ceiling (clamped to [0, 1.0]). */
 	public float ceilingClearance = 1.0f;
 
+	/** True when an external Foot IK system (e.g. Touch'n Motion FootGrounding) is active so EdgeBalance yields cleanly. */
+	public boolean externalFootIkActive;
+
 	public float attackAnim;
 	public boolean swinging;
 	public boolean swingHandRight = true;

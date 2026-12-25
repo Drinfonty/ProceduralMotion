@@ -1,6 +1,7 @@
 package com.drinfonty.proceduralmotion.client.render;
 
 import com.drinfonty.proceduralmotion.animation.ProceduralPose;
+import java.util.UUID;
 
 /**
  * Duck interface mixed onto {@code AvatarRenderState} so the interpolated {@link ProceduralPose}
@@ -13,4 +14,8 @@ public interface ProceduralRenderStateAccess {
 	boolean proceduralmotion$isActive();
 
 	void proceduralmotion$setActive(boolean active);
+
+	UUID proceduralmotion$getPlayerUuid();
+
+	void proceduralmotion$setPlayerUuid(UUID uuid);
 }

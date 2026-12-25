@@ -20,6 +20,7 @@ public class AvatarRendererMixin<AvatarlikeEntity extends Avatar & ClientAvatarE
 		ProceduralRenderStateAccess access = (ProceduralRenderStateAccess) state;
 		boolean active = PlayerAnimationStore.get().samplePose(avatar.getId(), partialTick, access.proceduralmotion$getPose());
 		access.proceduralmotion$setActive(active);
+		access.proceduralmotion$setPlayerUuid(avatar.getUUID());
 	}
 
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("TAIL"))

@@ -1,12 +1,16 @@
 package com.drinfonty.proceduralmotion.client.render;
 
 import com.drinfonty.proceduralmotion.animation.AnimMath;
+import com.drinfonty.proceduralmotion.animation.ExternalPoseBlender;
 import com.drinfonty.proceduralmotion.animation.PartTransform;
 import com.drinfonty.proceduralmotion.animation.ProceduralPose;
+import com.drinfonty.proceduralmotion.client.compat.TouchMotionCompat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.UUID;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 
 /**
@@ -61,20 +65,52 @@ public final class ProceduralPoseApplier {
 		}
 	}
 
+	private static final ThreadLocal<ExternalPoseBlender.Weights> COMPAT_WEIGHTS =
+			ThreadLocal.withInitial(ExternalPoseBlender.Weights::new);
+	private static final ThreadLocal<ProceduralPose> COMPAT_BLENDED_POSE =
+			ThreadLocal.withInitial(ProceduralPose::new);
+
 	public static void applyToHumanoidModel(HumanoidModel<?> model, ProceduralPose pose) {
+		applyToHumanoidModel(model, null, null, pose);
+	}
+
+	public static void applyToHumanoidModel(
+			HumanoidModel<?> model,
+			HumanoidRenderState state,
+			UUID playerUuid,
+			ProceduralPose pose
+	) {
+		ProceduralPose activePose = pose;
+		if (TouchMotionCompat.isBridgeActive()) {
+			ExternalPoseBlender.Weights weights = COMPAT_WEIGHTS.get();
+			TouchMotionCompat.sampleExternalWeights(model, state, weights);
+			if (weights.isAnyActive()) {
+				ProceduralPose blended = COMPAT_BLENDED_POSE.get();
+				ExternalPoseBlender.blendPose(pose, weights, blended);
+				activePose = blended;
+			}
+		}
+
 		// Head and body are additive on top of vanilla look/crouch baseline.
-		applyAdditive(model.head, pose.head);
-		applyAdditive(model.body, pose.body);
+		applyAdditive(model.head, activePose.head);
+		applyAdditive(model.body, activePose.body);
 
 		// Legs blend cleanly from vanilla stride to directional procedural stride.
-		applyBlended(model.rightLeg, pose.rightLeg, pose.legOverrideWeight);
-		applyBlended(model.leftLeg, pose.leftLeg, pose.legOverrideWeight);
+		applyBlended(model.rightLeg, activePose.rightLeg, activePose.legOverrideWeight);
+		applyBlended(model.leftLeg, activePose.leftLeg, activePose.legOverrideWeight);
 
 		// Arms blend override (locomotion / combat swings) and then layer subtle additives (idle, recoil, offhand balance).
-		applyBlended(model.rightArm, pose.rightArm, pose.rightArmOverrideWeight);
-		applyBlended(model.leftArm, pose.leftArm, pose.leftArmOverrideWeight);
-		applyAdditive(model.rightArm, pose.rightArmAdditive);
-		applyAdditive(model.leftArm, pose.leftArmAdditive);
+		applyBlended(model.rightArm, activePose.rightArm, activePose.rightArmOverrideWeight);
+		applyBlended(model.leftArm, activePose.leftArm, activePose.leftArmOverrideWeight);
+		applyAdditive(model.rightArm, activePose.rightArmAdditive);
+		applyAdditive(model.leftArm, activePose.leftArmAdditive);
+
+		// Layer Touch'n Motion's upper-body/hand/reach/support stages directly on top of vanilla HumanoidModel
+		// (skipping Touch'n Motion Foot IK so ProceduralMotion's legs remain clean, no EMF resource pack required).
+		if (playerUuid != null && TouchMotionCompat.isDirectStageBridgeActive()) {
+			float frameCounter = (state != null) ? state.ageInTicks : 0.0f;
+			TouchMotionCompat.applyTouchMotionUpperBody(playerUuid, model, frameCounter);
+		}
 	}
 
 	private static void applyAdditive(ModelPart part, PartTransform delta) {

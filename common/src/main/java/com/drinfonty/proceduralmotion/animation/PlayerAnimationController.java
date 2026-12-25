@@ -90,13 +90,13 @@ public final class PlayerAnimationController {
 				currPose
 		);
 
-		// Layer 1b: Edge-balancing & foot-to-ground alignment when perched on ledges or steps
+		// Layer 1b: Edge-balancing & foot-to-ground alignment (yields cleanly when external Foot IK is active)
 		edgeBalance.tickAndApply(
 				input,
 				activityMask,
 				locomotion.getSmoothedSpeed(),
 				TICK_DT,
-				config.locomotionEnabled,
+				config.locomotionEnabled && !input.externalFootIkActive,
 				currPose
 		);
 

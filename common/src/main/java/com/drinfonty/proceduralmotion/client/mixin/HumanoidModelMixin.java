@@ -22,7 +22,12 @@ public class HumanoidModelMixin<T extends HumanoidRenderState> {
 		if (state instanceof AvatarRenderState) {
 			ProceduralRenderStateAccess access = (ProceduralRenderStateAccess) state;
 			if (access.proceduralmotion$isActive()) {
-				ProceduralPoseApplier.applyToHumanoidModel((HumanoidModel<?>) (Object) this, access.proceduralmotion$getPose());
+				ProceduralPoseApplier.applyToHumanoidModel(
+						(HumanoidModel<?>) (Object) this,
+						state,
+						access.proceduralmotion$getPlayerUuid(),
+						access.proceduralmotion$getPose()
+				);
 			}
 		}
 	}

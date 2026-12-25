@@ -3,6 +3,7 @@ package com.drinfonty.proceduralmotion.client;
 import com.drinfonty.proceduralmotion.animation.PlayerMotionInput;
 import com.drinfonty.proceduralmotion.animation.PlayerMotionInput.ArmFreedom;
 import com.drinfonty.proceduralmotion.animation.PlayerMotionInput.WeaponCategory;
+import com.drinfonty.proceduralmotion.client.compat.TouchMotionCompat;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
@@ -77,6 +78,7 @@ public final class PlayerSnapshotExtractor {
 		extractFootGroundDrops(player, out);
 		out.waterDistanceBelow = extractWaterDistanceBelow(player);
 		extractLimbClearances(player, out);
+		out.externalFootIkActive = TouchMotionCompat.isTouchMotionFootIkActive();
 	}
 
 	/**

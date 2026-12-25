@@ -26,6 +26,7 @@ public class ProceduralMotionConfig {
 	public boolean combatEnabled = true;
 	public boolean bounceEnabled = true;
 	public boolean limbCollisionEnabled = true;
+	public boolean touchMotionCompatEnabled = true;
 	public boolean idleBreathingEnabled = true;
 	public boolean animateSelf = true;
 	public boolean animateOtherPlayers = true;
@@ -60,6 +61,7 @@ public class ProceduralMotionConfig {
 					if (obj.has("combatEnabled")) config.combatEnabled = obj.get("combatEnabled").getAsBoolean();
 					if (obj.has("bounceEnabled")) config.bounceEnabled = obj.get("bounceEnabled").getAsBoolean();
 					if (obj.has("limbCollisionEnabled")) config.limbCollisionEnabled = obj.get("limbCollisionEnabled").getAsBoolean();
+					if (obj.has("touchMotionCompatEnabled")) config.touchMotionCompatEnabled = obj.get("touchMotionCompatEnabled").getAsBoolean();
 					if (obj.has("idleBreathingEnabled")) config.idleBreathingEnabled = obj.get("idleBreathingEnabled").getAsBoolean();
 					if (obj.has("animateSelf")) config.animateSelf = obj.get("animateSelf").getAsBoolean();
 					if (obj.has("animateOtherPlayers")) config.animateOtherPlayers = obj.get("animateOtherPlayers").getAsBoolean();
@@ -115,6 +117,7 @@ public class ProceduralMotionConfig {
 		this.combatEnabled = true;
 		this.bounceEnabled = true;
 		this.limbCollisionEnabled = true;
+		this.touchMotionCompatEnabled = true;
 		this.idleBreathingEnabled = true;
 		this.animateSelf = true;
 		this.animateOtherPlayers = true;
