@@ -24,7 +24,7 @@ public class ProceduralMotionConfigScreen extends Screen {
 		int colWidth = 115;
 		int leftX = (this.width - buttonWidth) / 2;
 		int rightX = leftX + colWidth + 6;
-		int startY = this.height / 2 - 99;
+		int startY = this.height / 2 - 110;
 
 		// Row 1: Master Toggle + Intensity Slider
 		this.addRenderableWidget(Button.builder(
@@ -155,11 +155,28 @@ public class ProceduralMotionConfigScreen extends Screen {
 				}
 		).bounds(rightX, startY + 156, colWidth, buttonHeight).build());
 
-		// Row 8: Done + Reset
+		// Row 8: Real Camera Mode + Touch'n Motion Compat
+		this.addRenderableWidget(Button.builder(
+				realCameraModeText(config),
+				btn -> {
+					config.realCameraFollowFace = !config.realCameraFollowFace;
+					btn.setMessage(realCameraModeText(config));
+				}
+		).bounds(leftX, startY + 182, colWidth, buttonHeight).build());
+
+		this.addRenderableWidget(Button.builder(
+				toggleText("TouchMotion", config.touchMotionCompatEnabled),
+				btn -> {
+					config.touchMotionCompatEnabled = !config.touchMotionCompatEnabled;
+					btn.setMessage(toggleText("TouchMotion", config.touchMotionCompatEnabled));
+				}
+		).bounds(rightX, startY + 182, colWidth, buttonHeight).build());
+
+		// Row 9: Done + Reset
 		this.addRenderableWidget(Button.builder(
 				Component.literal("Done"),
 				btn -> this.onClose()
-		).bounds(leftX, startY + 184, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 208, colWidth, buttonHeight).build());
 
 		this.addRenderableWidget(Button.builder(
 				Component.literal("Reset"),
@@ -167,7 +184,11 @@ public class ProceduralMotionConfigScreen extends Screen {
 					config.resetToDefaults();
 					this.rebuildWidgets();
 				}
-		).bounds(rightX, startY + 184, colWidth, buttonHeight).build());
+		).bounds(rightX, startY + 208, colWidth, buttonHeight).build());
+	}
+
+	private static Component realCameraModeText(ProceduralMotionConfig config) {
+		return Component.literal("RealCam: " + (config.realCameraFollowFace ? "Face" : "Stable"));
 	}
 
 	private static Component presetText(ProceduralMotionConfig config) {

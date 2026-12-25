@@ -280,6 +280,8 @@ class AirborneAnimatorTest {
 		}
 		assertTrue(anim.getDiveBlend() > 0.85f, "Should blend strongly into dive within 20 blocks of water");
 		assertTrue(pose.divePitch > 2.2f, "Water dive should pitch body forward head-first");
+		assertTrue(Math.abs((pose.divePitch + pose.head.xRot) - AnimMath.PI * 0.5f) < 0.25f,
+				"Player face should look straight down at the water during the dive");
 		assertTrue(pose.rightArm.xRot < -2.4f && pose.leftArm.xRot < -2.4f,
 				"Water dive should extend both arms straight overhead");
 
@@ -294,5 +296,26 @@ class AirborneAnimatorTest {
 		assertEquals(AirborneAnimator.LandingType.NONE, anim.getActiveLanding(),
 				"Splashing into water should never trigger ground landing kneel/roll");
 		assertTrue(anim.getDiveBlend() < 0.05f, "Dive should blend cleanly back to 0 once inside water");
+	}
+
+	@Test
+	void shortDropIntoWaterBelowTenBlocksDoesNotTriggerDive() {
+		AirborneAnimator anim = new AirborneAnimator();
+		ActivityMask mask = new ActivityMask();
+		PlayerMotionInput input = new PlayerMotionInput();
+		input.onGround = false;
+		mask.reset(input);
+
+		ProceduralPose pose = new ProceduralPose();
+		// Drop from 6 blocks above water (total drop < 10 blocks)
+		for (int i = 0; i < 8; i++) {
+			input.waterDistanceBelow = Math.max(0.5f, 6.0f - i * 0.6f);
+			pose.zero();
+			mask.update(input, 0.05f);
+			anim.tickAndApply(input, mask, -0.60f, 0.0f, 0.0f, 0.0f, 0.05f, true, pose);
+		}
+		assertEquals(0.0f, anim.getDiveBlend(), 1e-4f,
+				"Drops under 10 blocks into water should not trigger diving animation");
+		assertEquals(0.0f, pose.divePitch, 1e-4f);
 	}
 }

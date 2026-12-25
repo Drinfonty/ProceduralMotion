@@ -8,7 +8,10 @@
 		"HumanoidModelMixin",
 		"ItemInHandLayerMixin",
 		"MinecraftClientSmokeTestMixin",
-		"PlayerSpawnSmokeTestMixin"
+		"PlayerSpawnSmokeTestMixin",
+		"RealCameraEmfCompatMixin",
+		"RealCameraModelSpaceMixin",
+		"RealCameraRotationMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

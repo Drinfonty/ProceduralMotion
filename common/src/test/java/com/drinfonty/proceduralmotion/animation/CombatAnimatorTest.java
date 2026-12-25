@@ -142,4 +142,31 @@ class CombatAnimatorTest {
 		assertEquals(0.0f, anim.getCombatModeRemainingSeconds(), 1e-5f);
 		assertTrue(!anim.isInCombatMode(), "Combat mode should end after 10 seconds with no attacks");
 	}
+
+	@Test
+	void unarmedPunchThrustsStraightForwardAndAlternatesHands() {
+		CombatAnimator anim = new CombatAnimator();
+		ActivityMask mask = new ActivityMask();
+		PlayerMotionInput input = new PlayerMotionInput();
+		input.onGround = true;
+		input.swingHandRight = true;
+		input.weaponCategory = PlayerMotionInput.WeaponCategory.UNARMED;
+		mask.reset(input);
+
+		// Punch 1 at peak extension (p = 0.40): right arm shoots straight forward (-Z) at shoulder height (-PI/2)
+		ProceduralPose punch1 = new ProceduralPose();
+		input.attackAnim = 0.40f;
+		anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, punch1);
+		assertTrue(punch1.rightArm.z < -2.8f, "First punch should thrust right fist straight forward (-Z)");
+		assertTrue(punch1.rightArm.xRot < -1.35f, "Punching arm should extend horizontally at shoulder height");
+		assertTrue(punch1.leftArm.xRot < -0.7f, "Guard arm should stay raised defensively");
+
+		// Reset swing and throw punch 2 quickly -> alternates to left hand!
+		input.attackAnim = 0.0f;
+		anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, new ProceduralPose());
+		ProceduralPose punch2 = new ProceduralPose();
+		input.attackAnim = 0.40f;
+		anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, punch2);
+		assertTrue(punch2.leftArm.z < -2.8f, "Second punch in combo should alternate to left hand");
+	}
 }

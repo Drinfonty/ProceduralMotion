@@ -2,9 +2,12 @@ package com.drinfonty.proceduralmotion.client.render;
 
 import com.drinfonty.proceduralmotion.animation.AnimMath;
 import com.drinfonty.proceduralmotion.animation.ExternalPoseBlender;
+import com.drinfonty.proceduralmotion.animation.FirstPersonCameraAligner;
 import com.drinfonty.proceduralmotion.animation.PartTransform;
 import com.drinfonty.proceduralmotion.animation.ProceduralPose;
+import com.drinfonty.proceduralmotion.client.compat.RealCameraCompat;
 import com.drinfonty.proceduralmotion.client.compat.TouchMotionCompat;
+import com.drinfonty.proceduralmotion.config.ProceduralMotionConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.UUID;
@@ -69,6 +72,8 @@ public final class ProceduralPoseApplier {
 			ThreadLocal.withInitial(ExternalPoseBlender.Weights::new);
 	private static final ThreadLocal<ProceduralPose> COMPAT_BLENDED_POSE =
 			ThreadLocal.withInitial(ProceduralPose::new);
+	private static final ThreadLocal<ProceduralPose> REAL_CAMERA_POSE =
+			ThreadLocal.withInitial(ProceduralPose::new);
 
 	public static void applyToHumanoidModel(HumanoidModel<?> model, ProceduralPose pose) {
 		applyToHumanoidModel(model, null, null, pose);
@@ -89,6 +94,16 @@ public final class ProceduralPoseApplier {
 				ExternalPoseBlender.blendPose(pose, weights, blended);
 				activePose = blended;
 			}
+		}
+
+		if (RealCameraCompat.isActiveForLocalPlayer(playerUuid)) {
+			ProceduralPose aligned = REAL_CAMERA_POSE.get();
+			FirstPersonCameraAligner.alignForRealCamera(
+					activePose,
+					aligned,
+					ProceduralMotionConfig.get().realCameraFollowFace
+			);
+			activePose = aligned;
 		}
 
 		// Head and body are additive on top of vanilla look/crouch baseline.

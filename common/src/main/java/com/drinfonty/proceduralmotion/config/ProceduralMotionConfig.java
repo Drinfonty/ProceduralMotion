@@ -27,6 +27,8 @@ public class ProceduralMotionConfig {
 	public boolean bounceEnabled = true;
 	public boolean limbCollisionEnabled = true;
 	public boolean touchMotionCompatEnabled = true;
+	public boolean realCameraCompatEnabled = true;
+	public boolean realCameraFollowFace = true;
 	public boolean idleBreathingEnabled = true;
 	public boolean animateSelf = true;
 	public boolean animateOtherPlayers = true;
@@ -62,6 +64,8 @@ public class ProceduralMotionConfig {
 					if (obj.has("bounceEnabled")) config.bounceEnabled = obj.get("bounceEnabled").getAsBoolean();
 					if (obj.has("limbCollisionEnabled")) config.limbCollisionEnabled = obj.get("limbCollisionEnabled").getAsBoolean();
 					if (obj.has("touchMotionCompatEnabled")) config.touchMotionCompatEnabled = obj.get("touchMotionCompatEnabled").getAsBoolean();
+					if (obj.has("realCameraCompatEnabled")) config.realCameraCompatEnabled = obj.get("realCameraCompatEnabled").getAsBoolean();
+					if (obj.has("realCameraFollowFace")) config.realCameraFollowFace = obj.get("realCameraFollowFace").getAsBoolean();
 					if (obj.has("idleBreathingEnabled")) config.idleBreathingEnabled = obj.get("idleBreathingEnabled").getAsBoolean();
 					if (obj.has("animateSelf")) config.animateSelf = obj.get("animateSelf").getAsBoolean();
 					if (obj.has("animateOtherPlayers")) config.animateOtherPlayers = obj.get("animateOtherPlayers").getAsBoolean();
@@ -118,6 +122,8 @@ public class ProceduralMotionConfig {
 		this.bounceEnabled = true;
 		this.limbCollisionEnabled = true;
 		this.touchMotionCompatEnabled = true;
+		this.realCameraCompatEnabled = true;
+		this.realCameraFollowFace = true;
 		this.idleBreathingEnabled = true;
 		this.animateSelf = true;
 		this.animateOtherPlayers = true;

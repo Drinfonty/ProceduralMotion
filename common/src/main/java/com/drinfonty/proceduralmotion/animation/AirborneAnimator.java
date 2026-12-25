@@ -32,6 +32,8 @@ public final class AirborneAnimator {
 	public static final float MIN_LANDING_ANIM_FALL_BLOCKS = 4.0f;
 	/** Maximum height above water (in blocks) at which the head-first water diving animation plays. */
 	public static final float MAX_DIVE_WATER_DISTANCE = 20.0f;
+	/** Minimum total drop height above water (in blocks) required to trigger the water diving animation. */
+	public static final float MIN_DIVE_TOTAL_DROP_BLOCKS = 10.0f;
 
 	private int airTicks;
 	private float peakFallSpeed;
@@ -248,8 +250,10 @@ public final class AirborneAnimator {
 		float targetAirBlend = airborne ? mask.overallMask : 0.0f;
 		airBlend = AnimMath.expApproach(airBlend, targetAirBlend, airborne ? 11.0f : 15.0f, dt);
 
+		float totalDropToWater = fallDistance + input.waterDistanceBelow;
 		boolean divingIntoWater = airborne
 				&& input.waterDistanceBelow <= MAX_DIVE_WATER_DISTANCE
+				&& totalDropToWater >= MIN_DIVE_TOTAL_DROP_BLOCKS
 				&& dy < -0.15f
 				&& (airTicks >= 3 || peakFallSpeed > 0.25f);
 		if (divingIntoWater) {
@@ -357,7 +361,7 @@ public final class AirborneAnimator {
 
 		// 1b. Streamlined head-first water diving pose when falling within 20 blocks of open water.
 		if (diveBlend > 0.01f) {
-			applyWaterDive(diveBlend, lastWaterDist, mask, out);
+			applyWaterDive(input, diveBlend, lastWaterDist, mask, out);
 		}
 
 		// 2. Specialized Landing Mode Pose (Walk Squish, Parkour Roll, Short Kneel, Heavy Kneel).
@@ -427,16 +431,21 @@ public final class AirborneAnimator {
 		return AnimMath.clamp(0.72f + (damageHp - HEAVY_DAMAGE_THRESHOLD_HP) * 0.055f, 0.75f, 1.22f);
 	}
 
-	private static void applyWaterDive(float w, float waterDist, ActivityMask mask, ProceduralPose out) {
+	private static void applyWaterDive(PlayerMotionInput input, float w, float waterDist, ActivityMask mask, ProceduralPose out) {
 		// As the player nears the water surface (20 -> 2 blocks), tuck from a graceful swan arc (~135 deg)
 		// into a steep streamlined arrow dive (~160 deg) for a crisp hands-first water entry.
 		float closeness = 1.0f - AnimMath.smoothstep(2.0f, MAX_DIVE_WATER_DISTANCE, waterDist);
-		out.divePitch = AnimMath.lerp(2.35f, 2.78f, closeness) * w;
+		float divePitch = AnimMath.lerp(2.35f, 2.78f, closeness);
+		out.divePitch = divePitch * w;
 
 		// Slight athletic arch early in the dive, straightening to arrow-straight near entry.
 		float arch = 1.0f - closeness * 0.75f;
 		out.body.addRotation(-0.12f * arch * w, 0.0f, 0.0f);
-		out.head.addRotation(-0.28f * w, 0.0f, 0.0f);
+
+		// Aim the face straight down at the water surface (world pitch = +PI/2) right between the hands.
+		float vanillaHeadPitchRad = input.headPitch * AnimMath.DEG_TO_RAD;
+		float lookDownX = AnimMath.clamp((AnimMath.PI * 0.5f) - divePitch - vanillaHeadPitchRad, -1.40f, 0.40f);
+		out.head.addRotation(lookDownX * w, 0.0f, 0.0f);
 
 		// Legs held straight, extended, and close together (toes pointed).
 		out.rightLeg.add(0.0f, 0.0f, 0.25f * w, (0.10f + 0.08f * arch) * w, 0.0f, -0.04f * w);

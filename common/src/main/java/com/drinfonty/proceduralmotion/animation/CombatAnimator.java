@@ -124,18 +124,26 @@ public final class CombatAnimator {
 			float strike = swingCurve(p);
 
 			boolean useRight = input.swingHandRight;
+			// For unarmed 1-2 boxing combos, alternate hands when the off-hand is free.
+			if (input.weaponCategory == PlayerMotionInput.WeaponCategory.UNARMED && (comboIndex % 2 == 1)) {
+				float otherFree = useRight ? mask.leftArmFreeMask : mask.rightArmFreeMask;
+				if (otherFree > 0.5f) {
+					useRight = !useRight;
+				}
+			}
 			float side = useRight ? 1.0f : -1.0f; // +1 for right arm, -1 for left arm
 			float attackArmMask = useRight ? mask.rightArmFreeMask : mask.leftArmFreeMask;
 			float offArmMask = useRight ? mask.leftArmFreeMask : mask.rightArmFreeMask;
 
 			PartTransform attackArm = useRight ? out.rightArm : out.leftArm;
+			PartTransform offArm = useRight ? out.leftArm : out.rightArm;
 			PartTransform offArmAdd = useRight ? out.leftArmAdditive : out.rightArmAdditive;
 
 			if (attackArmMask > 0.05f) {
 				float aw = w * attackArmMask;
 				switch (input.weaponCategory) {
 					case THRUST -> applyThrustSwing(strike, env, side, aw, offArmMask, attackArm, offArmAdd, out);
-					case UNARMED -> applyUnarmedPunch(strike, env, side, aw, offArmMask, comboIndex, attackArm, offArmAdd, out);
+					case UNARMED -> applyUnarmedPunch(p, env, side, aw, offArmMask, useRight, attackArm, offArm, out);
 					case TOOL -> applyToolSwing(strike, env, side, aw, attackArm, out);
 					case BLADE, HEAVY -> applyMeleeCombo(strike, env, side, aw, offArmMask,
 							activeFallingCrit ? 2 : comboIndex,
@@ -349,25 +357,68 @@ public final class CombatAnimator {
 	}
 
 	private static void applyUnarmedPunch(
-			float strike,
+			float p,
 			float env,
 			float side,
 			float w,
 			float offArmMask,
-			int combo,
+			boolean useRight,
 			PartTransform attackArm,
-			PartTransform offArmAdd,
+			PartTransform guardArm,
 			ProceduralPose out
 	) {
-		float hookBias = (combo % 2 == 1) ? 0.62f : 0.18f;
-		float armX = AnimMath.lerp(-0.55f, -1.62f, strike) * env;
-		float armY = AnimMath.lerp(-0.22f, hookBias, strike) * side * env;
-		float lunge = AnimMath.lerp(-0.4f, -2.7f, strike) * env;
-		float torsoYaw = AnimMath.lerp(0.26f, -0.40f, strike) * side * env;
+		// Boxing punch curve: quick chamber back (-0.35), explosive straight thrust (+1.0 at p=0.40), crisp snap-back.
+		float ext = punchExtensionCurve(p);
+		float extNorm = AnimMath.clamp((ext + 0.35f) / 1.35f, 0.0f, 1.0f);
+		float punchEnv = (float) Math.pow(Math.max(0.0f, env), 0.48);
 
-		attackArm.add(0.0f, 0.0f, lunge * w, armX * w, armY * w, 0.08f * side * env * w);
-		out.body.addRotation(0.09f * env * w, torsoYaw * w, 0.0f);
-		offArmAdd.addRotation(-0.34f * env * w * offArmMask, side * 0.28f * env * w * offArmMask, 0.0f);
+		// Keep punching arm raised horizontally at shoulder height (-1.55 rad) and drive it straight forward (-Z).
+		float armX = AnimMath.lerp(-1.22f, -1.58f, extNorm) * punchEnv;
+		float armY = AnimMath.lerp(-0.10f, 0.18f, extNorm) * side * punchEnv;
+		float armZ = AnimMath.lerp(0.14f, -0.10f, extNorm) * side * punchEnv;
+		float punchZ = AnimMath.lerp(1.6f, -4.2f, extNorm) * punchEnv;
+		float punchX = -0.55f * side * Math.max(0.0f, ext) * punchEnv;
+
+		attackArm.add(punchX * w, 0.0f, punchZ * w, armX * w, armY * w, armZ * w);
+
+		// Shoulder & torso twist drives the straight punch forward.
+		float torsoYaw = AnimMath.lerp(0.32f, -0.52f, extNorm) * side * punchEnv;
+		float forwardDrive = Math.max(0.0f, ext);
+		out.body.addRotation((0.08f + 0.08f * forwardDrive) * punchEnv * w, torsoYaw * w, -0.05f * side * forwardDrive * w);
+		out.rootPitch += 0.07f * forwardDrive * punchEnv * w;
+		out.head.addRotation(-0.05f * forwardDrive * punchEnv * w, 0.0f, 0.0f);
+
+		// Non-punching hand stays tucked up in a compact guard near the chest/chin.
+		if (offArmMask > 0.05f) {
+			float gw = punchEnv * w * offArmMask;
+			guardArm.add(0.45f * side * gw, 0.25f * gw, -1.1f * gw, -0.92f * gw, 0.36f * side * gw, -0.14f * side * gw);
+			if (useRight) {
+				out.leftArmOverrideWeight = Math.max(out.leftArmOverrideWeight, gw * 0.85f);
+			} else {
+				out.rightArmOverrideWeight = Math.max(out.rightArmOverrideWeight, gw * 0.85f);
+			}
+		}
+	}
+
+	/**
+	 * Straight-punch extension curve in [-0.35, +1.0]:
+	 * brief chamber back (0..0.16), explosive thrust to full extension (0.16..0.40), snappy retraction (0.40..1.0).
+	 */
+	private static float punchExtensionCurve(float p) {
+		float t = AnimMath.clamp(p, 0.0f, 1.0f);
+		if (t < 0.16f) {
+			float u = t / 0.16f;
+			return -0.35f * AnimMath.sin(u * AnimMath.PI * 0.5f);
+		}
+		if (t < 0.40f) {
+			float u = (t - 0.16f) / 0.24f;
+			float inv = 1.0f - u;
+			float snap = 1.0f - inv * inv * inv;
+			return AnimMath.lerp(-0.35f, 1.0f, snap);
+		}
+		float u = (t - 0.40f) / 0.60f;
+		float retract = u * u * (3.0f - 2.0f * u);
+		return 1.0f - retract;
 	}
 
 	private static void applyToolSwing(
