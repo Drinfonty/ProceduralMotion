@@ -17,12 +17,15 @@ public class ProceduralMotionConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	public boolean enabled = true;
+	public AnimationPreset animationPreset = AnimationPreset.DEFAULT;
 	public float animationIntensity = 1.0f;
 	public boolean locomotionEnabled = true;
 	public boolean turningEnabled = true;
 	public boolean fallingEnabled = true;
 	public boolean damageEnabled = true;
 	public boolean combatEnabled = true;
+	public boolean bounceEnabled = true;
+	public boolean limbCollisionEnabled = true;
 	public boolean idleBreathingEnabled = true;
 	public boolean animateSelf = true;
 	public boolean animateOtherPlayers = true;
@@ -48,12 +51,15 @@ public class ProceduralMotionConfig {
 				if (element != null && element.isJsonObject()) {
 					JsonObject obj = element.getAsJsonObject();
 					if (obj.has("enabled")) config.enabled = obj.get("enabled").getAsBoolean();
+					if (obj.has("animationPreset")) config.animationPreset = AnimationPreset.fromName(obj.get("animationPreset").getAsString());
 					if (obj.has("animationIntensity")) config.animationIntensity = obj.get("animationIntensity").getAsFloat();
 					if (obj.has("locomotionEnabled")) config.locomotionEnabled = obj.get("locomotionEnabled").getAsBoolean();
 					if (obj.has("turningEnabled")) config.turningEnabled = obj.get("turningEnabled").getAsBoolean();
 					if (obj.has("fallingEnabled")) config.fallingEnabled = obj.get("fallingEnabled").getAsBoolean();
 					if (obj.has("damageEnabled")) config.damageEnabled = obj.get("damageEnabled").getAsBoolean();
 					if (obj.has("combatEnabled")) config.combatEnabled = obj.get("combatEnabled").getAsBoolean();
+					if (obj.has("bounceEnabled")) config.bounceEnabled = obj.get("bounceEnabled").getAsBoolean();
+					if (obj.has("limbCollisionEnabled")) config.limbCollisionEnabled = obj.get("limbCollisionEnabled").getAsBoolean();
 					if (obj.has("idleBreathingEnabled")) config.idleBreathingEnabled = obj.get("idleBreathingEnabled").getAsBoolean();
 					if (obj.has("animateSelf")) config.animateSelf = obj.get("animateSelf").getAsBoolean();
 					if (obj.has("animateOtherPlayers")) config.animateOtherPlayers = obj.get("animateOtherPlayers").getAsBoolean();
@@ -70,6 +76,9 @@ public class ProceduralMotionConfig {
 	}
 
 	public void validate() {
+		if (animationPreset == null) {
+			animationPreset = AnimationPreset.DEFAULT;
+		}
 		if (Float.isNaN(animationIntensity) || Float.isInfinite(animationIntensity)) {
 			animationIntensity = 1.0f;
 		}
@@ -97,12 +106,15 @@ public class ProceduralMotionConfig {
 
 	public void resetToDefaults() {
 		this.enabled = true;
+		this.animationPreset = AnimationPreset.DEFAULT;
 		this.animationIntensity = 1.0f;
 		this.locomotionEnabled = true;
 		this.turningEnabled = true;
 		this.fallingEnabled = true;
 		this.damageEnabled = true;
 		this.combatEnabled = true;
+		this.bounceEnabled = true;
+		this.limbCollisionEnabled = true;
 		this.idleBreathingEnabled = true;
 		this.animateSelf = true;
 		this.animateOtherPlayers = true;

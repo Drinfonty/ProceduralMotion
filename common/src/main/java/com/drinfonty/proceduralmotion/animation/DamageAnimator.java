@@ -27,15 +27,34 @@ public final class DamageAnimator {
 			boolean enabled,
 			ProceduralPose out
 	) {
+		tickAndApply(input, mask, airborneAnimator, null, 0.0f, dt, enabled, out);
+	}
+
+	public void tickAndApply(
+			PlayerMotionInput input,
+			ActivityMask mask,
+			AirborneAnimator airborneAnimator,
+			BounceAnimator bounceAnimator,
+			float damageTakenHp,
+			float dt,
+			boolean enabled,
+			ProceduralPose out
+	) {
 		boolean hitStarted = input.hurtTime > 0
 				&& (input.hurtTime > prevHurtTime || (input.hurtDuration > 0 && input.hurtTime == input.hurtDuration && prevHurtTime == 0));
 		prevHurtTime = input.hurtTime;
 
 		if (hitStarted && enabled && !input.deadOrDying) {
-			// If damage coincides with a landing impact, feed into landing squash instead of backward snap.
-			if (airborneAnimator != null && airborneAnimator.wasJustLanded()) {
-				airborneAnimator.amplifyLanding(0.35f);
-				flinchSpring.impulseForPeak(0.45f);
+			float dmgScale = 1.0f + AnimMath.clamp(damageTakenHp / 12.0f, 0.0f, 0.75f);
+			// If damage coincides with a landing impact (including 1-3 tick server sync grace window),
+			// route into landing kneel/squish/roll + bounce instead of unnatural backward knockback snap.
+			if (airborneAnimator != null && airborneAnimator.isWithinLandingDamageWindow()) {
+				float effectiveDmg = damageTakenHp > 0.0f ? damageTakenHp : 1.0f;
+				airborneAnimator.applyLandingDamage(effectiveDmg);
+				if (bounceAnimator != null) {
+					bounceAnimator.injectImpact(0.28f + AnimMath.clamp(effectiveDmg / 12.0f, 0.0f, 0.65f));
+				}
+				flinchSpring.impulseForPeak(0.45f * dmgScale);
 			} else {
 				// Vanilla LivingEntity.getHurtDir() returns angle in degrees relative to entity yaw:
 				// 0 = hit from front, 90 = hit from left, -90 = hit from right, 180 = hit from back.
@@ -43,9 +62,9 @@ public final class DamageAnimator {
 				float fromFront = AnimMath.cos(dirRad); // +1 = front hit -> recoil backward (-xRot)
 				float fromLeft = AnimMath.sin(dirRad);  // +1 = left hit  -> recoil right (+zRot)
 
-				pitchRecoil.impulseForPeak(-fromFront * 0.42f);
-				rollRecoil.impulseForPeak(fromLeft * 0.38f);
-				flinchSpring.impulseForPeak(0.65f);
+				pitchRecoil.impulseForPeak(-fromFront * 0.42f * dmgScale);
+				rollRecoil.impulseForPeak(fromLeft * 0.38f * dmgScale);
+				flinchSpring.impulseForPeak(0.65f * dmgScale);
 			}
 		}
 

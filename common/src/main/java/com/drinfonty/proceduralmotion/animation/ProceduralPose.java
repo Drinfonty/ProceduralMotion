@@ -31,8 +31,18 @@ public final class ProceduralPose {
 	public float rootPitch;
 	/** Whole-body root roll in radians (positive = bank right). */
 	public float rootRoll;
-	/** Whole-body vertical offset in blocks (negative = squat/compress down). */
+	/** Whole-body vertical offset in blocks (negative = squat/kneel down). */
 	public float rootYOffset;
+	/** Forward somersault angle in radians [0, 2*PI] for parkour landing rolls. */
+	public float somersaultAngle;
+	/** Forward head-first dive pitch in radians [0, 3.0] pivoted around body center when diving into water. */
+	public float divePitch;
+
+	/** Held-item local pitch/roll overrides in radians (aligns blade flat along slashes or along arm in combat mode). */
+	public float rightItemPitch;
+	public float rightItemRoll;
+	public float leftItemPitch;
+	public float leftItemRoll;
 
 	public void zero() {
 		head.zero();
@@ -49,6 +59,12 @@ public final class ProceduralPose {
 		rootPitch = 0.0f;
 		rootRoll = 0.0f;
 		rootYOffset = 0.0f;
+		somersaultAngle = 0.0f;
+		divePitch = 0.0f;
+		rightItemPitch = 0.0f;
+		rightItemRoll = 0.0f;
+		leftItemPitch = 0.0f;
+		leftItemRoll = 0.0f;
 	}
 
 	public void copyFrom(ProceduralPose other) {
@@ -66,6 +82,12 @@ public final class ProceduralPose {
 		rootPitch = other.rootPitch;
 		rootRoll = other.rootRoll;
 		rootYOffset = other.rootYOffset;
+		somersaultAngle = other.somersaultAngle;
+		divePitch = other.divePitch;
+		rightItemPitch = other.rightItemPitch;
+		rightItemRoll = other.rightItemRoll;
+		leftItemPitch = other.leftItemPitch;
+		leftItemRoll = other.leftItemRoll;
 	}
 
 	public void scaleIntensity(float intensity) {
@@ -80,23 +102,30 @@ public final class ProceduralPose {
 		rootPitch *= intensity;
 		rootRoll *= intensity;
 		rootYOffset *= intensity;
+		// Do not scale somersaultAngle or blade alignment angles so geometry stays accurate.
 	}
 
 	public void clampSafe() {
-		head.clamp(4.0f, 1.35f);
-		body.clamp(4.0f, 1.2f);
-		rightArm.clamp(5.0f, 2.75f);
-		leftArm.clamp(5.0f, 2.75f);
-		rightArmAdditive.clamp(4.0f, 1.8f);
-		leftArmAdditive.clamp(4.0f, 1.8f);
-		rightLeg.clamp(5.0f, 1.85f);
-		leftLeg.clamp(5.0f, 1.85f);
+		head.clamp(4.5f, 1.45f);
+		body.clamp(4.5f, 1.35f);
+		rightArm.clamp(5.5f, 3.25f);
+		leftArm.clamp(5.5f, 3.25f);
+		rightArmAdditive.clamp(4.5f, 1.85f);
+		leftArmAdditive.clamp(4.5f, 1.85f);
+		rightLeg.clamp(7.5f, 2.20f);
+		leftLeg.clamp(7.5f, 2.20f);
 		legOverrideWeight = AnimMath.clamp(legOverrideWeight, 0.0f, 1.0f);
 		rightArmOverrideWeight = AnimMath.clamp(rightArmOverrideWeight, 0.0f, 1.0f);
 		leftArmOverrideWeight = AnimMath.clamp(leftArmOverrideWeight, 0.0f, 1.0f);
-		rootPitch = AnimMath.clamp(rootPitch, -0.35f, 0.40f);
-		rootRoll = AnimMath.clamp(rootRoll, -0.35f, 0.35f);
-		rootYOffset = AnimMath.clamp(rootYOffset, -0.28f, 0.12f);
+		rootPitch = AnimMath.clamp(rootPitch, -0.35f, 0.45f);
+		rootRoll = AnimMath.clamp(rootRoll, -0.38f, 0.38f);
+		rootYOffset = AnimMath.clamp(rootYOffset, -0.48f, 0.16f);
+		somersaultAngle = AnimMath.clamp(somersaultAngle, 0.0f, AnimMath.TWO_PI);
+		divePitch = AnimMath.clamp(divePitch, 0.0f, 3.0f);
+		rightItemPitch = AnimMath.clamp(rightItemPitch, -1.8f, 1.8f);
+		rightItemRoll = AnimMath.clamp(rightItemRoll, -1.8f, 1.8f);
+		leftItemPitch = AnimMath.clamp(leftItemPitch, -1.8f, 1.8f);
+		leftItemRoll = AnimMath.clamp(leftItemRoll, -1.8f, 1.8f);
 	}
 
 	public static void lerp(ProceduralPose a, ProceduralPose b, float t, ProceduralPose out) {
@@ -115,5 +144,16 @@ public final class ProceduralPose {
 		out.rootPitch = AnimMath.lerp(a.rootPitch, b.rootPitch, k);
 		out.rootRoll = AnimMath.lerp(a.rootRoll, b.rootRoll, k);
 		out.rootYOffset = AnimMath.lerp(a.rootYOffset, b.rootYOffset, k);
+		out.divePitch = AnimMath.lerp(a.divePitch, b.divePitch, k);
+		out.rightItemPitch = AnimMath.lerp(a.rightItemPitch, b.rightItemPitch, k);
+		out.rightItemRoll = AnimMath.lerp(a.rightItemRoll, b.rightItemRoll, k);
+		out.leftItemPitch = AnimMath.lerp(a.leftItemPitch, b.leftItemPitch, k);
+		out.leftItemRoll = AnimMath.lerp(a.leftItemRoll, b.leftItemRoll, k);
+		// Avoid backward snap when somersault resets from ~2*PI back to 0.
+		if (a.somersaultAngle > AnimMath.PI && b.somersaultAngle < 0.5f) {
+			out.somersaultAngle = AnimMath.lerp(a.somersaultAngle, AnimMath.TWO_PI, k) % AnimMath.TWO_PI;
+		} else {
+			out.somersaultAngle = AnimMath.lerp(a.somersaultAngle, b.somersaultAngle, k);
+		}
 	}
 }

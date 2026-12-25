@@ -6,10 +6,10 @@ package com.drinfonty.proceduralmotion.animation;
  * large dt values.
  */
 public final class SpringDamper {
-	private final float stiffness;
-	private final float damping;
-	private final float omega;
-	private final float dampingRatio;
+	private float stiffness;
+	private float damping;
+	private float omega;
+	private float dampingRatio;
 	private float value;
 	private float velocity;
 
@@ -29,6 +29,16 @@ public final class SpringDamper {
 		float stiffness = omega * omega;
 		float damping = 2.0f * Math.max(0.05f, dampingRatio) * omega;
 		return new SpringDamper(stiffness, damping);
+	}
+
+	/**
+	 * Updates spring frequency and damping ratio in place without resetting current displacement or velocity.
+	 */
+	public void reconfigure(float frequencyHz, float dampingRatio) {
+		this.omega = AnimMath.TWO_PI * Math.max(0.1f, frequencyHz);
+		this.stiffness = Math.max(1.0f, this.omega * this.omega);
+		this.dampingRatio = Math.max(0.05f, dampingRatio);
+		this.damping = Math.max(0.1f, 2.0f * this.dampingRatio * this.omega);
 	}
 
 	public void impulse(float deltaVelocity) {

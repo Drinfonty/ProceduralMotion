@@ -91,4 +91,55 @@ class CombatAnimatorTest {
 		anim.tickAndApply(input, mask, 0.0f, 0.05f, true, pose);
 		assertEquals(0.0f, pose.rightArmOverrideWeight, 1e-5f);
 	}
+
+	@Test
+	void weaponAttackEntersTenSecondCombatModeWithSideHeldSwordAndExpires() {
+		CombatAnimator anim = new CombatAnimator();
+		ActivityMask mask = new ActivityMask();
+		PlayerMotionInput input = new PlayerMotionInput();
+		input.onGround = true;
+		input.mainArmRight = true;
+		input.weaponCategory = PlayerMotionInput.WeaponCategory.BLADE;
+		mask.reset(input);
+
+		ProceduralPose pose = new ProceduralPose();
+		// Trigger a sword swing -> enters 10-second combat mode and angles blade flat along the horizontal slash
+		input.attackAnim = 0.50f;
+		anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, pose);
+		assertTrue(anim.isInCombatMode(), "Weapon swing should activate combat mode");
+		assertEquals(10.0f, anim.getCombatModeRemainingSeconds(), 0.01f);
+		assertTrue(Math.abs(pose.rightItemRoll) > 1.0f, "Sword blade should angle flat along the horizontal slash");
+
+		// Finish swing and stand still for 1 second -> alert standing stance (natural sword grip, staggered legs)
+		input.attackAnim = 0.0f;
+		for (int i = 0; i < 20; i++) {
+			pose.zero();
+			anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, pose);
+		}
+		assertTrue(anim.isInCombatMode(), "Combat mode should still be active after 1 second");
+		assertEquals(0.0f, pose.rightItemPitch, 1e-4f, "Standing combat stance should keep natural sword grip");
+		assertTrue(pose.body.yRot > 0.2f, "Torso should turn into a guarded combat profile");
+		assertTrue(pose.legOverrideWeight > 0.6f, "Standing still in combat mode should plant into staggered combat leg stance");
+
+		// Now sprint while in combat mode -> arm extends diagonally down, sword points along arm, extra forward lean!
+		input.sprinting = true;
+		for (int i = 0; i < 15; i++) {
+			pose.zero();
+			mask.update(input, 0.05f);
+			anim.tickAndApply(input, mask, 0.0f, 0.28f, 0.05f, true, pose);
+		}
+		assertTrue(pose.rightArm.zRot > 0.40f, "Sprinting in combat mode should extend weapon arm diagonally down");
+		assertTrue(pose.rightItemPitch < -0.95f, "Sprinting in combat mode should align sword along the extended arm");
+		assertTrue(pose.rootPitch > 0.10f, "Sprinting in combat mode should tilt player further forward");
+
+		// Stop sprinting and advance past 10s total with no attacks -> combat mode expires cleanly
+		input.sprinting = false;
+		for (int i = 0; i < 180; i++) {
+			pose.zero();
+			mask.update(input, 0.05f);
+			anim.tickAndApply(input, mask, 0.0f, 0.0f, 0.05f, true, pose);
+		}
+		assertEquals(0.0f, anim.getCombatModeRemainingSeconds(), 1e-5f);
+		assertTrue(!anim.isInCombatMode(), "Combat mode should end after 10 seconds with no attacks");
+	}
 }

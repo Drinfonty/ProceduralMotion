@@ -24,7 +24,7 @@ public class ProceduralMotionConfigScreen extends Screen {
 		int colWidth = 115;
 		int leftX = (this.width - buttonWidth) / 2;
 		int rightX = leftX + colWidth + 6;
-		int startY = this.height / 2 - 86;
+		int startY = this.height / 2 - 99;
 
 		// Row 1: Master Toggle + Intensity Slider
 		this.addRenderableWidget(Button.builder(
@@ -61,14 +61,23 @@ public class ProceduralMotionConfigScreen extends Screen {
 			}
 		});
 
-		// Row 2: Locomotion + Turning
+		// Row 2: Animation Style Preset (Default / Realistic / Cartoony)
+		this.addRenderableWidget(Button.builder(
+				presetText(config),
+				btn -> {
+					config.animationPreset = config.animationPreset.next();
+					btn.setMessage(presetText(config));
+				}
+		).bounds(leftX, startY + 26, buttonWidth, buttonHeight).build());
+
+		// Row 3: Locomotion + Turning
 		this.addRenderableWidget(Button.builder(
 				toggleText("Locomotion", config.locomotionEnabled),
 				btn -> {
 					config.locomotionEnabled = !config.locomotionEnabled;
 					btn.setMessage(toggleText("Locomotion", config.locomotionEnabled));
 				}
-		).bounds(leftX, startY + 26, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 52, colWidth, buttonHeight).build());
 
 		this.addRenderableWidget(Button.builder(
 				toggleText("Turning", config.turningEnabled),
@@ -76,16 +85,16 @@ public class ProceduralMotionConfigScreen extends Screen {
 					config.turningEnabled = !config.turningEnabled;
 					btn.setMessage(toggleText("Turning", config.turningEnabled));
 				}
-		).bounds(rightX, startY + 26, colWidth, buttonHeight).build());
+		).bounds(rightX, startY + 52, colWidth, buttonHeight).build());
 
-		// Row 3: Falling & Landing + Damage Flinch
+		// Row 4: Falling & Landing + Damage Flinch
 		this.addRenderableWidget(Button.builder(
 				toggleText("Falling", config.fallingEnabled),
 				btn -> {
 					config.fallingEnabled = !config.fallingEnabled;
 					btn.setMessage(toggleText("Falling", config.fallingEnabled));
 				}
-		).bounds(leftX, startY + 52, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 78, colWidth, buttonHeight).build());
 
 		this.addRenderableWidget(Button.builder(
 				toggleText("Damage", config.damageEnabled),
@@ -93,47 +102,64 @@ public class ProceduralMotionConfigScreen extends Screen {
 					config.damageEnabled = !config.damageEnabled;
 					btn.setMessage(toggleText("Damage", config.damageEnabled));
 				}
-		).bounds(rightX, startY + 52, colWidth, buttonHeight).build());
+		).bounds(rightX, startY + 78, colWidth, buttonHeight).build());
 
-		// Row 4: Combat + Idle Breathing
+		// Row 5: Combat + Physics Bounce
 		this.addRenderableWidget(Button.builder(
 				toggleText("Combat", config.combatEnabled),
 				btn -> {
 					config.combatEnabled = !config.combatEnabled;
 					btn.setMessage(toggleText("Combat", config.combatEnabled));
 				}
-		).bounds(leftX, startY + 78, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 104, colWidth, buttonHeight).build());
 
+		this.addRenderableWidget(Button.builder(
+				toggleText("Bounce", config.bounceEnabled),
+				btn -> {
+					config.bounceEnabled = !config.bounceEnabled;
+					btn.setMessage(toggleText("Bounce", config.bounceEnabled));
+				}
+		).bounds(rightX, startY + 104, colWidth, buttonHeight).build());
+
+		// Row 6: Idle Breathing + Animate Self
 		this.addRenderableWidget(Button.builder(
 				toggleText("Idle Breath", config.idleBreathingEnabled),
 				btn -> {
 					config.idleBreathingEnabled = !config.idleBreathingEnabled;
 					btn.setMessage(toggleText("Idle Breath", config.idleBreathingEnabled));
 				}
-		).bounds(rightX, startY + 78, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 130, colWidth, buttonHeight).build());
 
-		// Row 5: Animate Self + Animate Other Players
 		this.addRenderableWidget(Button.builder(
 				toggleText("Self (3rd)", config.animateSelf),
 				btn -> {
 					config.animateSelf = !config.animateSelf;
 					btn.setMessage(toggleText("Self (3rd)", config.animateSelf));
 				}
-		).bounds(leftX, startY + 104, colWidth, buttonHeight).build());
+		).bounds(rightX, startY + 130, colWidth, buttonHeight).build());
 
+		// Row 7: Animate Other Players + Limb Collision
 		this.addRenderableWidget(Button.builder(
-				toggleText("Others", config.animateOtherPlayers),
+				toggleText("Other Players", config.animateOtherPlayers),
 				btn -> {
 					config.animateOtherPlayers = !config.animateOtherPlayers;
-					btn.setMessage(toggleText("Others", config.animateOtherPlayers));
+					btn.setMessage(toggleText("Other Players", config.animateOtherPlayers));
 				}
-		).bounds(rightX, startY + 104, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 156, colWidth, buttonHeight).build());
 
-		// Row 6: Done + Reset
+		this.addRenderableWidget(Button.builder(
+				toggleText("Limb Collide", config.limbCollisionEnabled),
+				btn -> {
+					config.limbCollisionEnabled = !config.limbCollisionEnabled;
+					btn.setMessage(toggleText("Limb Collide", config.limbCollisionEnabled));
+				}
+		).bounds(rightX, startY + 156, colWidth, buttonHeight).build());
+
+		// Row 8: Done + Reset
 		this.addRenderableWidget(Button.builder(
 				Component.literal("Done"),
 				btn -> this.onClose()
-		).bounds(leftX, startY + 142, colWidth, buttonHeight).build());
+		).bounds(leftX, startY + 184, colWidth, buttonHeight).build());
 
 		this.addRenderableWidget(Button.builder(
 				Component.literal("Reset"),
@@ -141,7 +167,11 @@ public class ProceduralMotionConfigScreen extends Screen {
 					config.resetToDefaults();
 					this.rebuildWidgets();
 				}
-		).bounds(rightX, startY + 142, colWidth, buttonHeight).build());
+		).bounds(rightX, startY + 184, colWidth, buttonHeight).build());
+	}
+
+	private static Component presetText(ProceduralMotionConfig config) {
+		return Component.literal("Style Preset: " + config.animationPreset.displayName);
 	}
 
 	private static Component toggleText(String label, boolean value) {

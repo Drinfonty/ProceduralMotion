@@ -35,10 +35,12 @@ class LocomotionAnimatorTest {
 			maxTwist = Math.max(maxTwist, Math.abs(pose.body.yRot));
 			// Opposing legs should have opposite X rotation signs during forward walk
 			assertEquals(-pose.rightLeg.xRot, pose.leftLeg.xRot, 1e-4f);
+			// Head is a sibling of body and must stay gaze-locked with zero side-to-side yaw shake
+			assertEquals(0.0f, pose.head.yRot, 1e-5f);
 		}
 
 		assertTrue(maxLegX > 0.35f, "Forward walk should drive substantial leg X swing");
-		assertTrue(maxLift > 0.2f, "Swing phase should lift foot upward (negative Y)");
+		assertTrue(maxLift > 3.0f, "Swing phase should clearly lift foot off the ground (negative Y)");
 		assertTrue(maxTwist > 0.05f, "Walking should produce torso counter-twist");
 		assertTrue(pose.legOverrideWeight > 0.8f);
 	}
@@ -107,5 +109,39 @@ class LocomotionAnimatorTest {
 
 		assertEquals(0.0f, pose.legOverrideWeight, 1e-5f);
 		assertEquals(0.0f, pose.rightLeg.xRot, 1e-5f);
+	}
+
+	@Test
+	void consecutiveStepsProduceSubtleOrganicVariation() {
+		LocomotionAnimator anim = new LocomotionAnimator();
+		ActivityMask mask = new ActivityMask();
+		PlayerMotionInput input = groundedInput(0.0f);
+		mask.reset(input);
+
+		ProceduralPose pose = new ProceduralPose();
+		java.util.List<Float> strideVarsAtStrike = new java.util.ArrayList<>();
+		java.util.List<Float> liftVarsAtStrike = new java.util.ArrayList<>();
+
+		for (int i = 0; i < 60; i++) {
+			pose.zero();
+			anim.tickAndApply(input, mask, 0.0f, 0.22f, 0.05f, true, false, true, pose);
+			if (anim.didFootStrike()) {
+				strideVarsAtStrike.add(anim.getStrideVariation());
+				liftVarsAtStrike.add(anim.getLiftVariation());
+			}
+		}
+
+		assertTrue(strideVarsAtStrike.size() >= 4, "Should observe multiple foot strikes over 60 ticks");
+		boolean foundDifference = false;
+		for (int i = 1; i < strideVarsAtStrike.size(); i++) {
+			if (Math.abs(strideVarsAtStrike.get(i) - strideVarsAtStrike.get(i - 1)) > 0.005f
+					|| Math.abs(liftVarsAtStrike.get(i) - liftVarsAtStrike.get(i - 1)) > 0.005f) {
+				foundDifference = true;
+			}
+			// Must remain within subtle organic bounds
+			assertTrue(strideVarsAtStrike.get(i) >= 0.85f && strideVarsAtStrike.get(i) <= 1.15f);
+			assertTrue(liftVarsAtStrike.get(i) >= 0.80f && liftVarsAtStrike.get(i) <= 1.20f);
+		}
+		assertTrue(foundDifference, "Consecutive steps should vary subtly from one another");
 	}
 }

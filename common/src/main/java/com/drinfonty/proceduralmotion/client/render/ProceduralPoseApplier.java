@@ -7,18 +7,49 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.HumanoidArm;
 
 /**
- * Applies an interpolated {@link ProceduralPose} to Minecraft's {@code PoseStack} (root lean/bank/squash)
- * and {@code HumanoidModel} parts (player model + worn armor models).
+ * Applies an interpolated {@link ProceduralPose} to Minecraft's {@code PoseStack} (root lean/bank/squash),
+ * held items (flat blade slash &amp; arm-aligned combat hold), and {@code HumanoidModel} parts
+ * (player model + worn armor models).
  */
 public final class ProceduralPoseApplier {
 	private ProceduralPoseApplier() {
 	}
 
+	public static void applyHeldItemTransform(ProceduralPose pose, HumanoidArm arm, PoseStack poseStack) {
+		float pitch = (arm == HumanoidArm.RIGHT) ? pose.rightItemPitch : pose.leftItemPitch;
+		float roll = (arm == HumanoidArm.RIGHT) ? pose.rightItemRoll : pose.leftItemRoll;
+		if (Math.abs(roll) <= 1e-4f && Math.abs(pitch) <= 1e-4f) {
+			return;
+		}
+		// Pivot around the sword hilt grip inside the palm so the handle never drifts out of the fist.
+		poseStack.translate(0.0f, -0.10f, 0.03f);
+		if (Math.abs(roll) > 1e-4f) {
+			poseStack.mulPose(Axis.ZP.rotation(roll));
+		}
+		if (Math.abs(pitch) > 1e-4f) {
+			poseStack.mulPose(Axis.XP.rotation(pitch));
+		}
+		poseStack.translate(0.0f, 0.10f, -0.03f);
+	}
+
 	public static void applyRootTransform(ProceduralPose pose, PoseStack poseStack) {
 		if (Math.abs(pose.rootYOffset) > 1e-4f) {
 			poseStack.translate(0.0f, pose.rootYOffset, 0.0f);
+		}
+		if (Math.abs(pose.somersaultAngle) > 1e-4f) {
+			// Rotate around the curled ball's center (~0.92 blocks above feet) so head/torso/arms never clip underground.
+			poseStack.translate(0.0f, 0.92f, 0.0f);
+			poseStack.mulPose(Axis.XP.rotation(-pose.somersaultAngle));
+			poseStack.translate(0.0f, -0.92f, 0.0f);
+		}
+		if (Math.abs(pose.divePitch) > 1e-4f) {
+			// Pivot around body center (~0.92 blocks above feet) for a streamlined head-first water dive.
+			poseStack.translate(0.0f, 0.92f, 0.0f);
+			poseStack.mulPose(Axis.XP.rotation(-pose.divePitch));
+			poseStack.translate(0.0f, -0.92f, 0.0f);
 		}
 		if (Math.abs(pose.rootPitch) > 1e-4f) {
 			// In AvatarRenderer.setupRotations, negative Axis.XP pitches the player forward (matches elytra/swimming).
